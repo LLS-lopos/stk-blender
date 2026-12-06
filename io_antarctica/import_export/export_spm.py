@@ -21,27 +21,9 @@
 # SOFTWARE.
 
 import bpy, sys, os, struct, math, string, mathutils, bmesh, time
+from ..utils import stk_utils
 
 spm_version = 1
-
-def get_fcurves(anim_data):
-    if not anim_data:
-        return None
-    if bpy.app.version < (4, 2, 0):
-        if hasattr(anim_data, "action") and anim_data.action:
-            if hasattr(anim_data.action, "fcurves"):
-                return anim_data.action.fcurves
-    else:
-        if hasattr(anim_data, "action") and anim_data.action:
-            if (hasattr(anim_data.action, "layers") and anim_data.action.layers and
-                hasattr(anim_data.action.layers[0], "strips") and anim_data.action.layers[0].strips and
-                hasattr(anim_data.action.layers[0].strips[0], "channelbags") and
-                anim_data.action.layers[0].strips[0].channelbags):
-
-                channelbag = anim_data.action.layers[0].strips[0].channelbags[0]
-                if hasattr(channelbag, "fcurves"):
-                    return channelbag.fcurves
-    return None
 
 # Helper Functions
 def writeFloat(value1):
@@ -122,7 +104,7 @@ def writeMatrixAsLocRotScale(mat):
 def getUniqueFrame(armature, keyframe_only):
     unique_frame = []
     if armature.animation_data and armature.animation_data.action:
-        ipo = get_fcurves(armature.animation_data)
+        ipo = stk_utils.get_fcurves(armature.animation_data)
         for curve in ipo:
             if "pose" in curve.data_path:
                 for keyframe in curve.keyframe_points:
@@ -436,36 +418,6 @@ class Triangle:
             v.m_joints = None
             v.m_weights = None
 
-def searchMaterialForImage(material, uv_num):
-    # Check if there is a material
-    # If so, search the STK shader node for an image
-    if material is not None:
-        try:
-            node_tree = material.node_tree
-            image_name = ""
-            shader_node = node_tree.nodes['Principled BSDF']
-            if shader_node.inputs['Base Color'].is_linked:
-                # Get the connected node
-                child = shader_node.inputs['Base Color'].links[0].from_node
-                if type(child) is bpy.types.ShaderNodeTexImage and uv_num == 1:
-                    image_name = os.path.basename(bpy.path.abspath(child.image.filepath))
-                elif type(child) is bpy.types.ShaderNodeMixRGB:
-                    uvOne = child.inputs['Color1'].links[0].from_node
-                    uvTwo = child.inputs['Color2'].links[0].from_node
-                    if type(uvOne) is bpy.types.ShaderNodeTexImage and uv_num == 1:
-                        image_name = os.path.basename(uvOne.image.filepath)
-                    elif type(uvTwo) is bpy.types.ShaderNodeTexImage and uv_num == 2:
-                        image_name = os.path.basename(uvTwo.image.filepath)
-                    else:
-                        image_name = ""
-            if image_name is not None:
-                return image_name
-            else:
-                return ""
-        except:
-            return ""
-    else:
-        return ""
 
 # ==== Write SPM File ====
 # (main exporter function)
@@ -559,12 +511,12 @@ def writeSPMFile(filename, spm_parameters={}):
             if f.material_index < 0 or not obj.material_slots:
                 texture_one = ""
             elif f.material_index < len(obj.material_slots):
-                texture_one = searchMaterialForImage(obj.material_slots[f.material_index].material, 1)
+                texture_one = stk_utils.searchMaterialForImage(obj.material_slots[f.material_index].material, 1)
             else:
-                texture_one = searchMaterialForImage(obj.material_slots[-1].material, 1)
+                texture_one = stk_utils.searchMaterialForImage(obj.material_slots[-1].material, 1)
 
             if obj.material_slots and uv_two:
-                texture_two = searchMaterialForImage(obj.material_slots[-1].material, 2)
+                texture_two = stk_utils.searchMaterialForImage(obj.material_slots[-1].material, 2)
             else:
                 texture_two = ""
 

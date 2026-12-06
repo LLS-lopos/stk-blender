@@ -19,28 +19,9 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
+from . import import_spm, export_spm
 
-bl_info = {
-    "name": "SPM (Space partitioned mesh) format",
-    "author": "Benau, Richard Qian, LLS",
-    "description": "Import-Export from or to the SPM format (the SuperTuxKart mesh format)",
-    "version": (2,0),
-    "blender": (3, 0, 0),
-    "location": "File > Import-Export",
-    "wiki_url": "https://supertuxkart.net/Community",
-    "tracker_url": "https://github.com/supertuxkart/stk-blender/issues",
-    "category": "Import-Export"}
-
-if "bpy" in locals():
-    import importlib
-    if "import_spm" in locals():
-        importlib.reload(import_spm)
-    if "export_spm" in locals():
-        importlib.reload(export_spm)
-else:
-    from . import import_spm, export_spm
-
-import bpy, bpy_extras, os
+import bpy
 
 # ==== Import OPERATOR ====
 from bpy_extras.io_utils import (ImportHelper)
@@ -214,36 +195,3 @@ class SPM_PT_import_include(bpy.types.Panel):
         operator = sfile.active_operator
 
         layout.prop(operator, "extra_tex_path")
-
-# Add to a menu
-def menu_func_import(self, context):
-    self.layout.operator(SPM_Import_Operator.bl_idname, text="SPM (.spm)")
-
-def menu_func_export(self, context):
-    self.layout.operator(SPM_Export_Operator.bl_idname, text="SPM (.spm)")
-
-classes = (
-    SPM_Import_Operator,
-    SPM_Export_Operator,
-    SPM_PT_export_mesh,
-    SPM_PT_export_include,
-    SPM_PT_export_animation,
-    SPM_PT_import_include,
-)
-
-def register():
-    for cls in classes:
-        bpy.utils.register_class(cls)
-
-    bpy.types.TOPBAR_MT_file_import.append(menu_func_import)
-    bpy.types.TOPBAR_MT_file_export.append(menu_func_export)
-
-def unregister():
-    bpy.types.TOPBAR_MT_file_import.remove(menu_func_import)
-    bpy.types.TOPBAR_MT_file_export.remove(menu_func_export)
-
-    for cls in classes:
-        bpy.utils.unregister_class(cls)
-
-if __name__ == "__main__":
-    register

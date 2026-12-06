@@ -181,11 +181,12 @@ def hideTransientObjects():
         obj.hide_set(True)
     hidden_object_list.clear()
 
-def searchNodeTreeForImage(node_tree, uv_num):
+def searchMaterialForImage(material, uv_num):
     # Check if there is a node tree
     # If so, search the STK shader node for an image
-    if node_tree is not None:
+    if material is not None:
         try:
+            node_tree = material.node_tree
             image_name = ""
             shader_node = node_tree.nodes['Principled BSDF']
             if shader_node.inputs['Base Color'].is_linked:
@@ -194,8 +195,8 @@ def searchNodeTreeForImage(node_tree, uv_num):
                 if type(child) is bpy.types.ShaderNodeTexImage and uv_num == 1:
                     image_name = os.path.basename(bpy.path.abspath(child.image.filepath))
                 elif type(child) is bpy.types.ShaderNodeMixRGB:
-                    uvOne = child.links['Color1'].from_node
-                    uvTwo = child.links['Color2'].from_node
+                    uvOne = child.inputs['Color1'].links[0].from_node
+                    uvTwo = child.inputs['Color2'].links[0].from_node
                     if type(uvOne) is bpy.types.ShaderNodeTexImage and uv_num == 1:
                         image_name = os.path.basename(uvOne.image.filepath)
                     if type(uvTwo) is bpy.types.ShaderNodeTexImage and uv_num == 2:
@@ -1075,3 +1076,31 @@ def copy_texture(path, image, operator):
         except:
             traceback.print_exc(file=sys.stdout)
             operator.report({'WARNING'}, f"Failed to copy texture {curr.filepath}")
+
+# ------------------------------------------------------------------------------
+def get_fcurves(anim_data):
+    if not anim_data:
+        return None
+    if bpy.app.version < (4, 2, 0):
+        if hasattr(anim_data, "action") and anim_data.action:
+            if hasattr(anim_data.action, "fcurves"):
+                return anim_data.action.fcurves
+    else:
+        if hasattr(anim_data, "action") and anim_data.action:
+            if (hasattr(anim_data.action, "layers") and anim_data.action.layers and
+                hasattr(anim_data.action.layers[0], "strips") and anim_data.action.layers[0].strips and
+                hasattr(anim_data.action.layers[0].strips[0], "channelbags") and
+                anim_data.action.layers[0].strips[0].channelbags):
+
+                channelbag = anim_data.action.layers[0].strips[0].channelbags[0]
+                if hasattr(channelbag, "fcurves"):
+                    return channelbag.fcurves
+    return None
+
+def get_preference():
+    if bpy.app.version < (4, 2, 0):
+        prefs = pathlib.Path(__file__).parent.parent.name
+    else:
+        print(f"ADDON PREF -> {__package__.partition('.')[0]}")
+        prefs = __package__.partition('.')[0]
+    return prefs # context.preferences.addons[prefs].preferences

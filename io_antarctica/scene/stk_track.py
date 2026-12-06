@@ -20,28 +20,9 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-import bpy, datetime, sys, os, struct, math, string, re, random, shutil, traceback, pathlib
-from mathutils import *
-from . import stk_utils, stk_panel, stk_track_utils
+import bpy, datetime, os, re, pathlib
+from ..utils import stk_track_utils, stk_utils
 
-def get_fcurves(anim_data):
-    if not anim_data:
-        return None
-    if bpy.app.version < (4, 2, 0):
-        if hasattr(anim_data, "action") and anim_data.action:
-            if hasattr(anim_data.action, "fcurves"):
-                return anim_data.action.fcurves
-    else:
-        if hasattr(anim_data, "action") and anim_data.action:
-            if (hasattr(anim_data.action, "layers") and anim_data.action.layers and
-                hasattr(anim_data.action.layers[0], "strips") and anim_data.action.layers[0].strips and
-                hasattr(anim_data.action.layers[0].strips[0], "channelbags") and
-                anim_data.action.layers[0].strips[0].channelbags):
-
-                channelbag = anim_data.action.layers[0].strips[0].channelbags[0]
-                if hasattr(channelbag, "fcurves"):
-                    return channelbag.fcurves
-    return None
 
 def writeIPO(self, f, anim_data):
     #dInterp = {IpoCurve.InterpTypes.BEZIER:        "bezier",
@@ -52,7 +33,7 @@ def writeIPO(self, f, anim_data):
     #           IpoCurve.ExtendTypes.CYCLIC_EXTRAP: "cyclic_extrap",
     #           IpoCurve.ExtendTypes.CYCLIC:        "cyclic"         }
     
-    ipo = get_fcurves(anim_data)
+    ipo = stk_utils.get_fcurves(anim_data)
     if ipo is None:
         return
 
@@ -1091,14 +1072,9 @@ class TrackExport:
 
         stk_delete_old_files_on_export = False
         # check properties preference
-        if bpy.app.version < (4, 2, 0):
-            stk_delete_old_files_on_export = bpy.context.preferences.addons[os.path.basename(os.path.dirname(__file__))].preferences.stk_delete_old_files_on_export
-            check_analyse_texture = bpy.context.preferences.addons[os.path.basename(os.path.dirname(__file__))].preferences.stk_check_tex_analyse
-            texture_folder = pathlib.Path(bpy.context.preferences.addons[os.path.basename(os.path.dirname(__file__))].preferences.stk_tex_analyse)
-        else:
-            stk_delete_old_files_on_export = bpy.context.preferences.addons[__package__].preferences.stk_delete_old_files_on_export
-            check_analyse_texture = bpy.context.preferences.addons[__package__].preferences.stk_check_tex_analyse
-            texture_folder = pathlib.Path(bpy.context.preferences.addons[__package__].preferences.stk_tex_analyse)
+        stk_delete_old_files_on_export = bpy.context.preferences.addons[stk_utils.get_preference()].preferences.stk_delete_old_files_on_export
+        check_analyse_texture = bpy.context.preferences.addons[stk_utils.get_preference()].preferences.stk_check_tex_analyse
+        texture_folder = pathlib.Path(bpy.context.preferences.addons[stk_utils.get_preference()].preferences.stk_tex_analyse)
 
         # check custom properties preference
         is_custom_preference = ("use_custom_properties" in bpy.context.scene and bpy.context.scene["use_custom_properties"] == 'true')
@@ -1311,11 +1287,7 @@ class STK_Track_Export_Operator(bpy.types.Operator):
                 return {'FINISHED'}
             code = context.scene['code']
 
-        assets_path = ""
-        if bpy.app.version < (4, 2, 0):
-            assets_path = bpy.context.preferences.addons[os.path.basename(os.path.dirname(__file__))].preferences.stk_assets_path
-        else:
-            assets_path = bpy.context.preferences.addons[__package__].preferences.stk_assets_path
+        assets_path = context.preferences.addons[stk_utils.get_preference()].preferences.stk_assets_path
 
         if assets_path is None or len(assets_path) < 0:
             self.report({'ERROR'}, "Please select the export path in the add-on preferences or quick exporter panel")
@@ -1345,10 +1317,7 @@ class STK_Track_Export_Operator(bpy.types.Operator):
         if self.filepath == "" or (isNotATrack and isNotANode):
             return {'FINISHED'}
 
-        if bpy.app.version < (4, 2, 0):
-            exportImages = context.preferences.addons[os.path.basename(os.path.dirname(__file__))].preferences.stk_export_images
-        else:
-            exportImages = context.preferences.addons[__package__].preferences.stk_export_images
+        exportImages = context.preferences.addons[stk_utils.get_preference()].preferences.stk_export_images
         savescene_callback(self, self.filepath, exportImages, self.exportDrivelines, self.exportScene, self.exportMaterials)
         return {'FINISHED'}
 

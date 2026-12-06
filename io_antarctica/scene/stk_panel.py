@@ -20,16 +20,16 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-import bpy, os
+import bpy, os, pathlib
 from collections import OrderedDict
 from bpy.types import Operator, AddonPreferences
-from . import stk_utils
+from ..utils import stk_utils
 
 CONTEXT_OBJECT = 0
 CONTEXT_SCENE  = 1
 CONTEXT_MATERIAL  = 2
 
-datapath = stk_utils.getDataPath(os.path.dirname(__file__))
+datapath = stk_utils.getDataPath(pathlib.Path(__file__).parent.parent)
 
 SCENE_PROPS = []
 STK_PER_OBJECT_TRACK_PROPERTIES = []
@@ -482,49 +482,6 @@ class STK_OT_Add_Object(bpy.types.Operator):
         return {'FINISHED'}
 
 
-# ======== PREFERENCES ========
-class StkPanelAddonPreferences(bpy.types.AddonPreferences):
-    if bpy.app.version < (4, 2, 0):
-        bl_idname = (os.path.basename(os.path.dirname(__file__)))
-    else:
-        bl_idname = __package__
-
-    stk_assets_path: bpy.props.StringProperty(
-            name="Assets (data) path",
-            subtype='DIR_PATH',
-            )
-
-    stk_delete_old_files_on_export: bpy.props.BoolProperty(
-            name="Delete all old files when exporting a track in a folder (*.spm)",
-            default = False
-            )
-
-    stk_export_images: bpy.props.BoolProperty(
-            name="Copy texture files when exporting a kart, track, or library node",
-            default = False
-            )
-
-    stk_check_tex_analyse: bpy.props.BoolProperty(
-        name="Analyse Folder Texture",
-        description="enable texture folder analysis",
-        default=False
-    )
-
-    stk_tex_analyse: bpy.props.StringProperty(
-        name="STK Texture (data) path",
-        subtype='DIR_PATH',
-        description="Check Your Folder Texture in stk-media-repo or stk-assets for the copy texture analyse",
-    )
-
-    def draw(self, context):
-        layout = self.layout
-        layout.label(text="The data folder contains folders named 'karts', 'tracks', 'textures', etc.")
-        layout.prop(self, "stk_assets_path")
-        layout.prop(self, "stk_tex_analyse")
-        layout.prop(self, "stk_delete_old_files_on_export")
-        layout.prop(self, "stk_export_images")
-        layout.prop(self, "stk_check_tex_analyse")
-
 class STK_FolderPicker_Operator(bpy.types.Operator):
     bl_idname = "screen.stk_pick_assets_path"
     bl_label = "Select the SuperTuxKart assets (data) folder"
@@ -538,10 +495,7 @@ class STK_FolderPicker_Operator(bpy.types.Operator):
     def execute(self, context):
         import bpy.path
         import os.path
-        if bpy.app.version < (4, 2, 0):
-            addon_prefs = context.preferences.addons[os.path.basename(os.path.dirname(__file__))].preferences
-        else:
-            addon_prefs = context.preferences.addons[__package__].preferences
+        addon_prefs = context.preferences.addons[stk_utils.get_preference()].preferences
         addon_prefs.stk_assets_path = os.path.dirname(bpy.path.abspath(self.filepath))
         bpy.ops.wm.save_userpref()
         return {'FINISHED'}
@@ -565,12 +519,7 @@ class STK_PT_Quick_Export_Panel(bpy.types.Panel, PanelBase):
         layout = self.layout
 
         # ==== Types group ====
-        row = layout.row()
-
-        if bpy.app.version < (4, 2, 0):
-            addon_prefs = context.preferences.addons[os.path.basename(os.path.dirname(__file__))].preferences
-        else:
-            addon_prefs = context.preferences.addons[__package__].preferences
+        addon_prefs = context.preferences.addons[stk_utils.get_preference()].preferences
 
         assets_path = addon_prefs.stk_assets_path
         check_tex_analyse = addon_prefs.stk_check_tex_analyse
@@ -632,10 +581,7 @@ class STK_FolderTexturePicker_Operator(bpy.types.Operator):
     def execute(self, context):
         import bpy.path
         import os.path
-        if bpy.app.version < (4, 2, 0):
-            addon_prefs = bpy.context.preferences.addons[os.path.basename(os.path.dirname(__file__))].preferences
-        else:
-            addon_prefs = bpy.context.preferences.addons[__package__].preferences
+        addon_prefs = context.preferences.addons[stk_utils.get_preference()].preferences
         addon_prefs.stk_tex_analyse = os.path.dirname(bpy.path.abspath(self.filepath))
         bpy.ops.wm.save_userpref()
         return {'FINISHED'}

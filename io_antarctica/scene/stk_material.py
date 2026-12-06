@@ -48,7 +48,8 @@ from bpy.types import (Panel,
                    PropertyGroup
                    )
 
-from . import stk_utils, stk_panel
+from . import stk_panel
+from ..utils import stk_utils
 
 bl_info = {
     "name": "SuperTuxKart Material Exporter",

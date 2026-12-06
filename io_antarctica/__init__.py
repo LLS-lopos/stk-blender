@@ -1,6 +1,6 @@
-#!BPY
+ #!BPY
 
-# Copyright (c) 2020 SuperTuxKart author(s)
+# Copyright (c) 2026 SuperTuxKart Tools author(s)
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -20,35 +20,63 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-# Addon information
 bl_info = {
-    "name": "SuperTuxKart Exporter Tools",
-    "description": "Export various items to SuperTuxKart objects (karts, tracks, and materials)",
-    "author": "Jean-Manuel Clemencon, Joerg Henrichs, Marianne Gagnon, Richard Qian, LLS",
-    "version": (4,0),
+    "name": "SuperTuxKart Creator Tools",
+    "author": "Jean-Manuel Clemencon, Joerg Henrichs, Marianne Gagnon, Richard Qian, Benau, LLS",
+    "version": (4,2,1),
     "blender": (2, 80, 0),
     "location": "File > Import-Export",
     "warning": '', # used for warning icon and text in addons panel
     "wiki_url": "https://supertuxkart.net/Community",
     "tracker_url": "https://github.com/supertuxkart/stk-blender/issues",
-    "category": "Import-Export"}
+    "category": "Import-Export",
+}
 
 if "bpy" in locals():
     import importlib
-    if "stk_utils" in locals():
-        importlib.reload(stk_utils)
-    if "stk_panel" in locals():
-        importlib.reload(stk_panel)
-    if "stk_material" in locals():
-        importlib.reload(stk_material)
-    if "stk_kart" in locals():
-        importlib.reload(stk_kart)
-    if "stk_track" in locals():
-        importlib.reload(stk_track)
-else:
-    from . import stk_utils, stk_panel, stk_material, stk_kart, stk_track
+    if "import_export.import_spm" in locals():
+        importlib.reload(import_export.import_spm)
+    if "import_export.export_spm" in locals():
+        importlib.reload(import_export.export_spm)
+    if "import_export.main" in locals():
+        importlib.reload(import_export.main)
 
-import bpy, bpy_extras, os
+    if "scene.stk_panel" in locals():
+        importlib.reload(scene.stk_panel)
+    if "scene.stk_material" in locals():
+        importlib.reload(scene.stk_material)
+    if "scene.stk_kart" in locals():
+        importlib.reload(scene.stk_kart)
+    if "scene.stk_track" in locals():
+        importlib.reload(scene.stk_track)
+
+    if "utils.stk_utils" in locals():
+        importlib.reload(utils.stk_utils)
+    if "utils.stk_preference" in locals():
+        importlib.reload(utils.stk_preference)
+else:
+    from .import_export import  import_spm, export_spm, main
+    from .scene import stk_panel, stk_material, stk_kart, stk_track
+    from .utils import stk_utils, stk_preference
+
+import bpy
+from .artiste.base import (node_base, menu, node_editor)
+from .artiste.node.debug import (direct_run)
+from .artiste.node.init import (cli, init_stk)
+from .artiste.node.run import (runner, preview_cmd)
+from .artiste.node.mode import (demo, game_mode)
+
+# Add to a menu
+def menu_func_import(self, context):
+    self.layout.operator(main.SPM_Import_Operator.bl_idname, text="SPM (.spm)")
+
+def menu_func_export(self, context):
+    self.layout.operator(main.SPM_Export_Operator.bl_idname, text="SPM (.spm)")
+
+# Add to editor node menu
+def menu_stk_node(self, context):
+    if context.space_data.tree_type != node_editor.STKeditor.bl_idname: return
+    self.layout.menu(menu.STKmenu.bl_idname)
 
 # Define export buttons for 3D View header menu
 def header_func_export_stk_kart(self, context):
@@ -56,8 +84,7 @@ def header_func_export_stk_kart(self, context):
 
 def header_func_export_stk_track(self, context):
     self.layout.operator(stk_track.STK_Track_Export_Operator.bl_idname, text="Export STK Track")
-    
-  
+
 # Define export buttons for File -> Export menu
 def menu_func_export_stk_material(self, context):
     self.layout.operator(stk_material.STK_Material_Export_Operator.bl_idname, text="STK Materials")
@@ -67,7 +94,6 @@ def menu_func_export_stk_kart(self, context):
 
 def menu_func_export_stk_track(self, context):
     self.layout.operator(stk_track.STK_Track_Export_Operator.bl_idname, text="STK Track")
-
 
 # Define custom STK object submenu for 3D View -> Add menu
 def menu_func_add_stk_object(self, context):
@@ -83,12 +109,32 @@ def menu_func_add_stk_marker(self, context):
         else:
             self.layout.operator('screen.stk_marker_anim_kart', text='STK Marker', icon_value=543, emboss=True, depress=False)
 
+
 classes = (
+    main.SPM_Import_Operator,
+    main.SPM_Export_Operator,
+    main.SPM_PT_export_mesh,
+    main.SPM_PT_export_include,
+    main.SPM_PT_export_animation,
+    main.SPM_PT_import_include,
+    node_editor.STKeditor,
+    menu.STKmenu,
+    node_base.node,
+    init_stk.STK_initial,
+    init_stk.STK_Pick_Executable_Operator,
+    init_stk.STK_Pick_TracksFolder_Operator,
+    init_stk.STK_Pick_kartsFolder_Operator,
+    cli.STK_cli,
+    runner.STK_run,
+    runner.STK_OT_RunStk,
+    preview_cmd.STK_preview_cmd,
+    demo.STK_demo,
+    direct_run.STK_direct_run,
+    game_mode.STK_game_mode,
     stk_panel.STK_TypeUnset,
     stk_panel.STK_MissingProps_Object,
     stk_panel.STK_MissingProps_Scene,
     stk_panel.STK_MissingProps_Material,
-    stk_panel.StkPanelAddonPreferences,
     stk_panel.STK_PT_Object_Panel,
     stk_panel.STK_PT_Scene_Panel,
     stk_panel.STK_OT_Add_Object,
@@ -100,21 +146,24 @@ classes = (
     stk_material.STK_Material_Export_Operator,
     stk_kart.STK_Kart_Export_Operator,
     stk_track.STK_Track_Export_Operator,
+    stk_preference.StkPanelAddonPreferences,
 )
 
 def register():
-    from bpy.utils import register_class
     for cls in classes:
-        register_class(cls)
-	
-	# Add export buttons to File -> Export menu
+        bpy.utils.register_class(cls)
+
+    bpy.types.TOPBAR_MT_file_import.append(menu_func_import)
+    bpy.types.TOPBAR_MT_file_export.append(menu_func_export)
+    bpy.types.NODE_MT_add.append(menu_stk_node)
+    # Add export buttons to File -> Export menu
     bpy.types.TOPBAR_MT_file_export.append(menu_func_export_stk_material)
     bpy.types.TOPBAR_MT_file_export.append(menu_func_export_stk_kart)
     bpy.types.TOPBAR_MT_file_export.append(menu_func_export_stk_track)
-    
+
     # Add custom STK object buttons to 3D View -> Add menu
     bpy.types.VIEW3D_MT_add.append(menu_func_add_stk_object)
-    
+
     # Add export buttons the 3D View header menu
     bpy.types.VIEW3D_HT_tool_header.append(header_func_export_stk_kart)
     bpy.types.VIEW3D_HT_tool_header.append(header_func_export_stk_track)
@@ -124,15 +173,20 @@ def register():
         bpy.types.TIME_MT_editor_menus.append(menu_func_add_stk_marker)
     else:
         bpy.types.DOPESHEET_MT_editor_menus.append(menu_func_add_stk_marker)
+    bpy.app.handlers.depsgraph_update_post.append(node_editor.STKeditor.update_scene_handler)
+
 
 def unregister():
-	# Unregister export buttons from 3D View header menu
+    bpy.types.TOPBAR_MT_file_import.remove(menu_func_import)
+    bpy.types.TOPBAR_MT_file_export.remove(menu_func_export)
+    bpy.types.NODE_MT_add.remove(menu_stk_node)
+    # Unregister export buttons from 3D View header menu
     bpy.types.VIEW3D_HT_tool_header.remove(menu_func_export_stk_kart)
     bpy.types.VIEW3D_HT_tool_header.remove(menu_func_export_stk_track)
-    
+
     # Unregister custom STK object buttons from 3D View -> Add menu
     bpy.types.VIEW3D_MT_add.remove(menu_func_add_stk_object)
-    
+
     # Unregister export buttons from File -> Export Menu
     bpy.types.TOPBAR_MT_file_export.remove(menu_func_export_stk_material)
     bpy.types.TOPBAR_MT_file_export.remove(menu_func_export_stk_kart)
@@ -143,10 +197,7 @@ def unregister():
         bpy.types.TIME_MT_editor_menus.remove(menu_func_add_stk_marker)
     else:
         bpy.types.DOPESHEET_MT_editor_menus.remove(menu_func_add_stk_marker)
+    bpy.app.handlers.depsgraph_update_post.remove(node_editor.STKeditor.update_scene_handler)
 
-    from bpy.utils import unregister_class
     for cls in classes:
-        unregister_class(cls)
-
-if __name__ == "__main__":
-    register()
+        bpy.utils.unregister_class(cls)

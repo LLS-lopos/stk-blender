@@ -23,7 +23,8 @@
 import bpy, datetime, sys, os, shutil, traceback, math, pathlib
 from bpy_extras.io_utils import ExportHelper
 from mathutils import *
-from . import stk_utils, stk_panel
+from . import stk_panel
+from ..utils import stk_utils
 
 # ------------------------------------------------------------------------------
 # Save nitro emitter
@@ -624,16 +625,10 @@ def savescene_callback(self, context, sPath):
 
     stk_delete_old_files_on_export = False
     # check properties preference
-    if bpy.app.version < (4, 2, 0):
-        stk_delete_old_files_on_export = context.preferences.addons[os.path.basename(os.path.dirname(__file__))].preferences.stk_delete_old_files_on_export
-        exportImages = context.preferences.addons[os.path.basename(os.path.dirname(__file__))].preferences.stk_export_images
-        check_analyse_texture = bpy.context.preferences.addons[os.path.basename(os.path.dirname(__file__))].preferences.stk_check_tex_analyse
-        texture_folder = pathlib.Path(context.preferences.addons[os.path.basename(os.path.dirname(__file__))].preferences.stk_tex_analyse)
-    else:
-        stk_delete_old_files_on_export = context.preferences.addons[__package__].preferences.stk_delete_old_files_on_export
-        exportImages = context.preferences.addons[__package__].preferences.stk_export_images
-        check_analyse_texture = bpy.context.preferences.addons[__package__].preferences.stk_check_tex_analyse
-        texture_folder = pathlib.Path(context.preferences.addons[__package__].preferences.stk_tex_analyse)
+    stk_delete_old_files_on_export = context.preferences.addons[stk_utils.get_preference()].preferences.stk_delete_old_files_on_export
+    exportImages = context.preferences.addons[stk_utils.get_preference()].preferences.stk_export_images
+    check_analyse_texture = context.preferences.addons[stk_utils.get_preference()].preferences.stk_check_tex_analyse
+    texture_folder = pathlib.Path(context.preferences.addons[stk_utils.get_preference()].preferences.stk_tex_analyse)
 
     # check custom properties preference
     is_custom_preference = ("use_custom_properties" in bpy.context.scene and bpy.context.scene["use_custom_properties"] == 'true')
@@ -688,11 +683,7 @@ class STK_Kart_Export_Operator(bpy.types.Operator):
             return {'FINISHED'}
         code = context.scene['code']
 
-        assets_path = ""
-        if bpy.app.version < (4, 2, 0):
-            assets_path = bpy.context.preferences.addons[os.path.basename(os.path.dirname(__file__))].preferences.stk_assets_path
-        else:
-            assets_path = bpy.context.preferences.addons[__package__].preferences.stk_assets_path
+        assets_path = context.preferences.addons[stk_utils.get_preference()].preferences.stk_assets_path
 
         if assets_path is None or len(assets_path) < 0:
             self.report({'ERROR'}, "Please select the export path in the add-on preferences or quick exporter panel")
