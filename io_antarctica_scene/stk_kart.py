@@ -539,7 +539,10 @@ def exportKart(self, path):
 
     kart_type = 'medium'
     if 'karttype' in bpy.context.scene:
-        kart_type = bpy.context.scene['karttype']
+        if export_version < 4 and bpy.context.scene['karttype'] == "medium-h":
+            kart_type = 'medium'
+        else:
+            kart_type = bpy.context.scene['karttype']
 
     stk_utils.unhideObjectsTransiently();
     with open(path + "/kart.xml", "w", encoding="utf8", newline="\n") as f:
@@ -734,3 +737,11 @@ class STK_Kart_Export_Operator(bpy.types.Operator):
 
         savescene_callback(self, context, self.filepath)
         return {'FINISHED'}
+
+    @classmethod
+    def poll(self, context):
+        if 'is_stk_kart' in context.scene and \
+                context.scene['is_stk_kart'] == 'true':
+            return True
+        else:
+            return False
